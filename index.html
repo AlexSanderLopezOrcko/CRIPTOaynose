@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Práctica: PKI y criptografía cuántica</title>
+<style>
+:root{
+  --fondo:#f3f6fb; --tarjeta:#ffffff; --texto:#1b2433; --suave:#55627a; --borde:#cdd6e4;
+  --azul:#1f4fbf; --azul-claro:#e7eefc;
+  --ok:#0b6b3a; --ok-fondo:#e3f6ea; --ok-borde:#2e9e62;
+  --mal:#a11d2b; --mal-fondo:#fde8ea; --mal-borde:#d1485a;
+  --aviso:#7a5200; --aviso-fondo:#fff4d6;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--fondo);color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.5}
+.contenedor{max-width:760px;margin:0 auto;padding:14px 14px 40px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+header.top h1{font-size:1.05rem;margin:0;line-height:1.25}
+.tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(20,40,80,.07)}
+.estado{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:.95rem;font-weight:600;margin-bottom:6px}
+.estado .parte{color:var(--azul)}
+.barra{height:10px;background:#dde5f2;border-radius:6px;overflow:hidden;margin-bottom:14px}
+.barra>div{height:100%;width:0;background:var(--azul);transition:width .25s}
+.enunciado{font-size:1.1rem;font-weight:600;margin:6px 0 12px}
+.nota{font-size:.9rem;color:var(--suave);margin:0 0 10px}
+.tabla-wrap{overflow-x:auto;margin:0 0 14px;border:1px solid var(--borde);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:300px}
+th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--borde)}
+th{background:var(--azul-claro);font-weight:700}
+tr:last-child td{border-bottom:0}
+.opciones{display:flex;flex-direction:column;gap:9px}
+.opcion{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:2px solid var(--borde);border-radius:10px;padding:10px 12px;cursor:pointer}
+.opcion:hover:not(:disabled){border-color:var(--azul)}
+.opcion .letra{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;border:2px solid var(--borde);font-weight:700;font-size:.9rem;background:#fff}
+.opcion .cuerpo{flex:1}
+.opcion.marcada{border-color:var(--azul);background:var(--azul-claro)}
+.opcion.marcada .letra{background:var(--azul);border-color:var(--azul);color:#fff}
+.opcion:disabled{cursor:default}
+.opcion.ok{border-color:var(--ok-borde);background:var(--ok-fondo)}
+.opcion.ok .letra{background:var(--ok);border-color:var(--ok);color:#fff}
+.opcion.mal{border-color:var(--mal-borde);background:var(--mal-fondo)}
+.opcion.mal .letra{background:var(--mal);border-color:var(--mal);color:#fff}
+.etiqueta{display:block;font-size:.82rem;font-weight:700;margin-top:3px}
+.ok .etiqueta{color:var(--ok)} .mal .etiqueta{color:var(--mal)}
+.vf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vf .opcion{justify-content:center;font-weight:700;font-size:1.05rem;text-align:center;padding:14px 10px}
+.vf .opcion .cuerpo{flex:0 1 auto}
+.frase{font-size:1.1rem;line-height:2.2;margin:6px 0 12px}
+.frase input{font:inherit;font-size:1rem;width:11em;max-width:100%;padding:5px 8px;border:2px solid var(--borde);border-radius:8px;background:#fff;color:var(--texto);vertical-align:baseline}
+.frase input:focus{outline:3px solid #b9ccf5;border-color:var(--azul)}
+.frase input.ok{border-color:var(--ok-borde);background:var(--ok-fondo)}
+.frase input.mal{border-color:var(--mal-borde);background:var(--mal-fondo)}
+.frase .marca{font-size:.8rem;font-weight:700;margin:0 4px}
+.frase .marca.ok{color:var(--ok)} .frase .marca.mal{color:var(--mal)}
+.acciones{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+button.btn{font:inherit;font-weight:700;border-radius:10px;padding:11px 16px;border:2px solid var(--azul);cursor:pointer;min-height:46px}
+button.btn.primario{background:var(--azul);color:#fff}
+button.btn.sec{background:#fff;color:var(--azul)}
+button.btn.peligro{background:#fff;color:var(--mal);border-color:var(--mal-borde)}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+button.btn:focus-visible,.opcion:focus-visible{outline:3px solid #b9ccf5;outline-offset:2px}
+.acciones .btn{flex:1 1 140px}
+.resultado{margin-top:14px;border-radius:10px;padding:12px 14px;border:2px solid}
+.resultado.ok{background:var(--ok-fondo);border-color:var(--ok-borde);color:#0a4d2a}
+.resultado.mal{background:var(--mal-fondo);border-color:var(--mal-borde);color:#7a1420}
+.resultado.rev{background:var(--aviso-fondo);border-color:#d9a21b;color:var(--aviso)}
+.resultado strong{display:block;margin-bottom:4px}
+.resultado p{margin:4px 0;color:var(--texto)}
+.aviso{margin-top:10px;font-size:.92rem;color:var(--aviso);font-weight:600}
+.final h2{margin:0 0 6px}
+.grande{font-size:2.4rem;font-weight:800;color:var(--azul);line-height:1.1}
+.partes{list-style:none;padding:0;margin:14px 0;display:flex;flex-direction:column;gap:8px}
+.partes li{display:flex;justify-content:space-between;gap:8px;padding:9px 12px;border:1px solid var(--borde);border-radius:10px;background:#fafcff}
+.partes li b{white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(15,25,45,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.abierto{display:flex}
+.modal .caja{background:#fff;border-radius:14px;padding:20px;max-width:380px;width:100%}
+.modal h3{margin:0 0 6px}
+.oculto{display:none!important}
+@media (min-width:600px){.contenedor{padding-top:28px}}
+</style>
+</head>
+<body>
+<div class="contenedor">
+  <header class="top">
+    <h1>PKI y criptografía cuántica<br><span style="font-weight:400;color:var(--suave);font-size:.9rem">Práctica tipo juego</span></h1>
+    <button class="btn peligro" id="btnReiniciar" type="button">Reiniciar</button>
+  </header>
+
+  <main>
+    <section class="tarjeta" id="vistaPregunta">
+      <div class="estado">
+        <span id="progreso">Pregunta 1 de 60</span>
+        <span id="puntaje">Puntaje: 0</span>
+      </div>
+      <div class="barra" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="barraRelleno"></div></div>
+      <div class="nota" id="parteNombre"></div>
+      <div class="enunciado" id="enunciado"></div>
+      <div id="tablaCont"></div>
+      <div id="cuerpo"></div>
+      <div id="resultado" aria-live="polite"></div>
+      <div class="aviso oculto" id="aviso"></div>
+      <div class="acciones">
+        <button class="btn primario" id="btnComprobar" type="button">Comprobar</button>
+        <button class="btn sec" id="btnRevelar" type="button">Revelar respuesta</button>
+        <button class="btn primario" id="btnSiguiente" type="button" disabled>Siguiente pregunta</button>
+      </div>
+    </section>
+
+    <section class="tarjeta final oculto" id="vistaFinal">
+      <h2>Práctica terminada</h2>
+      <div class="grande" id="finTotal"></div>
+      <p id="finPorc" style="margin:2px 0 0;font-weight:600"></p>
+      <ul class="partes" id="finPartes"></ul>
+      <div class="acciones"><button class="btn primario" id="btnReiniciarFinal" type="button">Reiniciar</button></div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+  <div class="caja">
+    <h3 id="modalTitulo">Reiniciar práctica</h3>
+    <p>Volverás a la pregunta 1 y el puntaje quedará en cero. ¿Deseas continuar?</p>
+    <div class="acciones">
+      <button class="btn sec" id="modalNo" type="button">Cancelar</button>
+      <button class="btn peligro" id="modalSi" type="button">Sí, reiniciar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===== BANCO DE PREGUNTAS ===== */
+const L = ["A","B","C","D","E","F"];
+const PARTES = {mc:"Selección múltiple", tabla:"Selección múltiple con tablas", vf:"Verdadero o falso", auto:"Autocompletar"};
+const Q = [];
+function M(n, texto, ops, ok, why, tabla){ Q.push({tipo: n>=21 ? "tabla" : "mc", n, texto, ops, ok, why, tabla}); }
+function VF(n, texto, resp, why){ Q.push({tipo:"vf", n, texto, resp, why}); }
+function AU(n, texto, resp, aceptadas, mostrar){ Q.push({tipo:"auto", n, texto, aceptadas, mostrar: mostrar || resp}); }
+
+/* --- Parte 1: selección múltiple --- */
+M(1,"Respecto a las propiedades, procedimientos y limitaciones de la firma digital, seleccione las afirmaciones correctas.",
+["La verificación criptográfica permite comprobar la correspondencia de una firma con una clave pública.","La generación de una firma digital proporciona por sí misma confidencialidad al documento.","La atribución de una firma a una persona exige una vinculación confiable entre la clave y su identidad.","La utilización de una función hash implica que el esquema permite recuperar el mensaje original.","La generación de una firma utiliza la clave privada del firmante.","La contribución de una firma al no repudio depende también de la protección de claves y las evidencias disponibles."],
+"ACEF","B: firmar no da confidencialidad. D: usar hash no permite recuperar el mensaje.");
+M(2,"Respecto a las operaciones anteriores al intercambio público de bases en BB84, seleccione las afirmaciones correctas.",
+["Alice determina las bases de polarización a partir de las bases seleccionadas por Bob.","Bob determina sus bases de medición mediante los valores binarios comunicados por Alice.","Alice genera los valores binarios y selecciona las bases de polarización antes de la transmisión.","Bob selecciona las bases de medición sin conocer las utilizadas durante la emisión.","Los fotones preparados por Alice se transmiten mediante el canal cuántico.","Bob determina las bases de medición después del intercambio público de bases."],
+"CDE","A y B: Alice y Bob eligen por su cuenta. F: Bob mide antes de comparar las bases.");
+M(3,"Respecto a las diferencias entre los mecanismos de distribución de claves BB84 y E91, seleccione las afirmaciones correctas.",
+["BB84 requiere una fuente que genere pares de fotones entrelazados para ambos participantes.","E91 sustituye los pares de fotones entrelazados por fotones polarizados independientemente.","BB84 utiliza bases de polarización para codificar y medir los fotones transmitidos.","E91 requiere conocer previamente la polarización individual de los fotones utilizados.","E91 incorpora una fuente que distribuye pares de fotones entrelazados entre los participantes.","BB84 y E91 utilizan necesariamente el mismo mecanismo físico de generación de fotones."],
+"CE","A y B: BB84 no usa pares entrelazados, E91 sí. D: no se conoce de antemano la polarización. F: usan mecanismos distintos.");
+M(4,"Respecto al funcionamiento y las condiciones de seguridad de los tokens criptográficos, seleccione las afirmaciones correctas.",
+["Una aplicación puede solicitar operaciones de firma sin extraer la clave privada del dispositivo.","La utilización de un PIN permite sustituir los controles de protección del equipo asociado.","La ejecución de una firma requiere transferir previamente la clave privada desde el dispositivo hacia la aplicación.","La autorización para utilizar el dispositivo puede realizarse mediante un PIN.","La protección interna de claves sustituye los controles relacionados con el acceso al dispositivo.","La protección de las claves requiere mantener controles de acceso y proteger los mecanismos de autorización."],
+"ADF","B y E: el PIN y la protección interna no reemplazan otros controles. C: la clave privada no sale del dispositivo.");
+M(5,"Respecto a las etapas y condiciones para obtener una clave compartida mediante BB84, seleccione las afirmaciones correctas.",
+["La comparación muestral debe realizarse antes de que Bob seleccione las bases de medición.","La depuración elimina las posiciones correspondientes a bases incompatibles.","La clave resultante de las coincidencias de bases queda sometida a la comprobación de discrepancias.","La superación del umbral de error establecido constituye un criterio para descartar la clave.","El intercambio público de bases sustituye la comprobación de discrepancias entre los bits.","La comparación de una fracción de los bits constituye el mecanismo descrito para detectar posibles escuchas."],
+"BCDF","A: la comparación va después de medir. E: el intercambio de bases no reemplaza la comprobación de errores.");
+M(6,"Una infraestructura requiere normalizar la elaboración de solicitudes CSR, la representación de información de claves privadas y la interacción con módulos criptográficos. ¿Qué especificaciones corresponden?",
+["PKCS #7","PKCS #11","PKCS #12","PKCS #8","PKCS #1","PKCS #10"],
+"BDF","CSR es PKCS #10, clave privada es PKCS #8 y módulos criptográficos es PKCS #11.");
+M(7,"Alice utiliza diferentes polarizaciones para representar valores binarios conforme a BB84. Identifique las correspondencias correctas.",
+["Horizontal: bit 1","Vertical: bit 0","Diagonal 135°: 1","Diagonal 45°: 1","Horizontal: bit 0","Diagonal 135°: 0"],
+"CE","Rectilínea: horizontal = 0 y vertical = 1. Diagonal: 45° = 0 y 135° = 1. Las demás invierten los valores.");
+M(8,"Respecto al contenido y tratamiento de la información intercambiada mediante el canal público durante la depuración de BB84, seleccione las afirmaciones correctas.",
+["Los participantes comunican los valores binarios correspondientes a las mediciones incompatibles.","Los participantes comunican las bases utilizadas durante la preparación y medición de los fotones.","La comunicación pública de bases implica divulgar los correspondientes resultados binarios.","Las posiciones correspondientes a bases diferentes se eliminan sin necesidad de divulgar sus valores binarios.","Los resultados binarios constituyen el criterio de selección durante el intercambio público de bases.","Las posiciones compatibles se determinan mediante la publicación de la clave secreta obtenida."],
+"BD","A, C y E: se publican las bases, nunca los bits. F: la clave secreta no se publica.");
+M(9,"Una ejecución de BB84 debe distribuir las operaciones entre Alice, Bob y el canal público. Identifique las asignaciones correctas.",
+["Alice: medición receptora","Bob: medición cuántica","Alice: polarización emisora","Canal público: fotones","Alice: generación binaria","Canal público: bases"],
+"BCEF","A: Alice no mide. D: los fotones viajan por el canal cuántico.");
+M(10,"Respecto a los fundamentos y mecanismos físicos de la criptografía cuántica, seleccione las afirmaciones correctas.",
+["La criptografía cuántica fundamenta la detección de escuchas en la dificultad computacional de determinar una clave.","La criptografía asimétrica tradicional utiliza la dificultad de determinadas funciones matemáticas como fundamento de seguridad.","La criptografía cuántica emplea propiedades físicas de partículas subatómicas para proteger la distribución de claves.","El principio de incertidumbre establece que la medición de variables subatómicas resulta independiente del proceso de medición.","Los estados de polarización de los fotones pueden utilizarse para representar información en comunicaciones cuánticas.","La polarización de los fotones sustituye las propiedades físicas utilizadas para fundamentar la criptografía cuántica."],
+"BCE","A: la cuántica se apoya en física, no en dificultad computacional. D: medir sí altera el sistema. F: la polarización no sustituye la física.");
+M(11,"Respecto a las funciones de las autoridades de una PKI, seleccione las afirmaciones correctas.",
+["La TSA comprueba si un certificado fue revocado.","La AR verifica la identidad y los datos presentados por los solicitantes.","La AR emite el certificado una vez verificada la identidad.","La AC emite y firma digitalmente los certificados.","La TSA emite evidencia verificable de la existencia de datos en un momento.","La AV proporciona servicios de comprobación del estado de los certificados."],
+"BDEF","A: comprobar revocación es función de la AV. C: emitir es función de la AC.");
+M(12,"Respecto a los campos y extensiones de un certificado X.509, seleccione las afirmaciones correctas.",
+["El número de serie es asignado por el titular del certificado.","El certificado contiene la clave privada del sujeto.","El campo Emisor identifica a la autoridad que firmó el certificado.","La extensión Basic Constraints indica si el certificado puede actuar como autoridad certificadora.","El campo Sujeto identifica al titular del certificado.","La extensión Subject Alternative Name permite incluir nombres DNS adicionales."],
+"CDEF","A: lo asigna la autoridad emisora. B: el certificado no lleva la clave privada.");
+M(13,"Respecto a la validación de un certificado digital, seleccione las afirmaciones correctas.",
+["Basta con que el certificado muestre una fecha aparentemente correcta para aceptarlo.","Debe comprobarse que la fecha de evaluación esté dentro del periodo de validez.","La ausencia de una serie en una CRL demuestra por sí sola la validez completa del certificado.","No es necesario comprobar la cadena si el certificado muestra un emisor conocido.","Deben revisarse las restricciones de uso y el nombre o identidad esperada.","Debe verificarse la firma digital del certificado."],
+"BEF","A: no basta la fecha. C: que no aparezca en la CRL no prueba validez completa. D: la cadena siempre se comprueba.");
+M(14,"Respecto a los mecanismos CRL y OCSP, seleccione las afirmaciones correctas.",
+["Un estado unknown en OCSP equivale a un certificado revocado.","Una CRL es una lista firmada digitalmente de certificados revocados.","Un estado good en OCSP equivale a una validación integral del certificado.","OCSP permite consultar el estado de un certificado concreto sin obtener la lista completa.","La consulta OCSP directa depende de la disponibilidad de red.","Antes de buscar un número de serie en una CRL conviene verificar su firma, vigencia y aplicabilidad."],
+"BDEF","A: unknown significa estado no determinado. C: good no es validación integral.");
+M(15,"Respecto a la vigencia y la revocación de certificados, seleccione las afirmaciones correctas.",
+["La caducidad y la revocación son sinónimos.","Un certificado revocado puede seguir aceptándose mientras no haya vencido.","Un certificado caduca al alcanzar el fin de su periodo de validez.","Un certificado puede revocarse antes de que termine su vigencia.","La sustracción de la clave privada puede ser motivo de revocación.","Una revocación nunca puede deberse a una emisión incorrecta."],
+"CDE","A: no son sinónimos. B: un revocado no debe aceptarse. F: una emisión incorrecta sí es motivo de revocación.");
+M(16,"Respecto a la firma con RSA didáctico, seleccione las afirmaciones correctas.",
+["RSA sin relleno es adecuado para firmar datos reales.","La firma se calcula con la clave privada.","La misma firma verifica cualquier otro resumen H.","Si H' coincide con H, la firma verifica en la simulación.","La verificación se realiza con la clave privada del firmante.","El exponente privado d cumple e × d ≡ 1 (mod φ(n))."],
+"BDF","A: no se debe usar RSA sin relleno. C: la firma verifica solo su propio resumen. E: se verifica con la clave pública.");
+M(17,"Respecto a los principios de los qubits, seleccione las afirmaciones correctas.",
+["El entrelazamiento solo es posible entre qubits que están físicamente juntos.","Un qubit puede existir en una combinación de estados antes de ser medido.","Un qubit solo puede valer 0 o 1 en todo momento.","El principio de no clonación impide copiar exactamente un estado cuántico desconocido.","Un intento de interceptar información cuántica puede alterar su estado y ser detectado.","El entrelazamiento relaciona el estado de dos o más qubits."],
+"BDEF","A: el entrelazamiento funciona sin importar la distancia. C: un qubit puede estar en superposición.");
+M(18,"Respecto al protocolo BB84, seleccione las afirmaciones correctas.",
+["La clave completa se transmite por el canal público.","Alice y Bob no necesitan descartar ningún bit.","Fue publicado en 1991 por Ekert.","Utiliza un canal cuántico y un canal público.","Cada bit se representa mediante un fotón.","La clave final se compone de los bits donde las bases coincidieron."],
+"DEF","A: la clave se arma con los bits coincidentes y no se transmite. B: se descartan las bases distintas. C: BB84 es de 1984, de Bennett y Brassard.");
+M(19,"Respecto a los protocolos E91 y BB84, seleccione las afirmaciones correctas.",
+["En BB84, Eve puede medir los fotones sin introducir errores.","E91 fue propuesto por Ekert en 1991.","E91 se basa en pares de fotones entrelazados.","En E91 una fuente distribuye un fotón de cada par a cada participante.","En BB84, una tasa de error superior al umbral indica posible intercepción.","En E91 la clave puede conocerse de antemano porque la polarización de cada fotón está definida."],
+"BCDE","A: espiar introduce errores. F: no se puede conocer de antemano la polarización.");
+M(20,"Respecto a la criptografía tradicional y la cuántica, seleccione las afirmaciones correctas.",
+["El principio de Heisenberg establece que medir un sistema cuántico no lo afecta.","Un certificado digital sirve para crear la clave de sesión mediante fotones.","La criptografía asimétrica tradicional se apoya en la dificultad de problemas matemáticos.","La criptografía cuántica se apoya en la dificultad computacional de factorizar números grandes.","La PKI permite establecer a quién pertenece una clave pública.","La distribución cuántica de claves permite detectar escuchas durante la creación de la clave."],
+"CEF","A: medir sí afecta el sistema. B: el certificado no crea claves con fotones. D: eso describe la base matemática de RSA, no la cuántica.");
+
+/* --- Parte 1B: tablas --- */
+const filas6 = ["La fila 1 es correcta.","La fila 2 es correcta.","La fila 3 es correcta.","La fila 4 es correcta.","La fila 5 es correcta.","La fila 6 es correcta."];
+M(21,"Observe la tabla de asignación de operaciones a autoridades. Seleccione las filas con la asignación correcta.",filas6,"ACDE",
+"B: emitir el certificado es función de la AC. F: verificar la identidad es función de la AR.",
+{h:["Fila","Operación","Autoridad asignada"],r:[["1","Comprobar la identidad de un docente","AR"],["2","Emitir el certificado del docente","AR"],["3","Firmar digitalmente el certificado emitido","AC"],["4","Consultar si un certificado fue revocado","AV"],["5","Acreditar la fecha y hora de un documento","TSA"],["6","Verificar la identidad de un servidor institucional","AC"]]});
+M(22,"Con fecha de evaluación 20/10/2026 y considerando solo la condición temporal, seleccione las afirmaciones correctas.",
+["El certificado A cumple la condición temporal.","El certificado B cumple la condición temporal.","El certificado C está vencido.","El certificado D cumple la condición temporal.","El certificado E está vencido.","El certificado F está vencido."],"ADE",
+"B: está vencido (terminó el 30/09/2026). C y F: todavía no están vigentes, no vencidos.",
+{h:["Certificado","Inicio","Fin"],r:[["A","01/01/2026","31/12/2026"],["B","01/03/2025","30/09/2026"],["C","01/11/2026","01/11/2027"],["D","15/10/2026","15/10/2027"],["E","01/06/2026","19/10/2026"],["F","21/10/2026","21/10/2027"]]});
+M(23,"Se dispone de una CRL auténtica, vigente y aplicable. Se consultan las series 210, 211, 218 y 230. Seleccione las afirmaciones correctas.",
+["La serie 210 debe tratarse como revocada.","La serie 211 queda validada por completo al no aparecer en la CRL.","La serie 218 debe tratarse como revocada.","La serie 230 no figura en esta CRL.","La CRL puede usarse sin verificar su firma si la serie consultada aparece en ella.","Antes de buscar series conviene verificar la firma, la vigencia y la aplicabilidad de la CRL."],"ACDF",
+"B: que una serie no aparezca no la valida por completo. E: la firma de la CRL se verifica antes de buscar.",
+{h:["Serie revocada","Fecha"],r:[["210","05/02/2026"],["214","11/04/2026"],["218","30/06/2026"],["225","12/09/2026"]]});
+M(24,"Observe la comparación entre CRL y OCSP (la CRL se supone auténtica, vigente y aplicable). Seleccione las afirmaciones correctas.",
+["En A ambos mecanismos coinciden en la revocación.","En B se confirma que el certificado es plenamente aceptable.","En C hay una discrepancia que exige investigar y no habilita su aceptación.","En D, unknown equivale a revoked.","En D el estado debe esclarecerse porque OCSP no lo determina.","En B y E no se detecta revocación, pero faltan las demás comprobaciones de validación."],"ACEF",
+"B: good no basta para aceptar. D: unknown significa estado no determinado, no revocado.",
+{h:["Certificado","Serie","En la CRL","Respuesta OCSP"],r:[["A","301","Figura","revoked"],["B","305","No figura","good"],["C","308","Figura","good"],["D","312","No figura","unknown"],["E","315","No figura","good"]]});
+M(25,"Observe la cadena de certificados (se suponen firmas, fechas y revocaciones correctas). Seleccione las afirmaciones correctas.",
+["U puede validarse mediante la cadena R → S → U.","V puede validarse mediante la cadena R → S → T → V.","T puede actuar como AC porque fue emitida por S.","El problema de V está en la restricción del certificado T.","R es la raíz de confianza de esta cadena.","Si T cumpliera las condiciones para actuar como AC, V podría tener una cadena aceptable."],"ADEF",
+"B y C: T tiene CA=FALSE y no puede actuar como AC, aunque S la haya emitido.",
+{h:["Certificado","Emitido por","Basic Constraints","Estado"],r:[["Raíz R","R","CA=TRUE","Confiable"],["Intermedia S","R","CA=TRUE","Vigente"],["Intermedia T","S","CA=FALSE","Vigente"],["Servidor U","S","CA=FALSE","Vigente"],["Servidor V","T","CA=FALSE","Vigente"]]});
+M(26,"Observe el certificado. Suponiendo firma, cadena y revocación correctas, seleccione las afirmaciones correctas.",
+["El titular identificado es AC Intermedia 2.","La autoridad que firmó el certificado es AC Intermedia 2.","El 15/11/2026 puede usarse para autenticar al servidor www.facultad.edu.","Puede emitir certificados a otros servidores.","El campo que permite comprobar el nombre DNS es Subject Alternative Name.","7712 es la clave pública del sujeto."],"BCE",
+"A: el titular es el sujeto. D: CA=FALSE impide emitir certificados. F: 7712 es el número de serie.",
+{h:["Campo","Valor"],r:[["Sujeto","portal.facultad.edu"],["Emisor","AC Intermedia 2"],["Serie","7712"],["Válido desde","01/09/2026"],["Válido hasta","01/09/2027"],["Basic Constraints","CA=FALSE"],["Extended Key Usage","Server Authentication"],["Subject Alternative Name","DNS:portal.facultad.edu, DNS:www.facultad.edu"]]});
+M(27,"Observe la asignación de estándares PKCS a necesidades. Seleccione las filas con la asignación correcta.",filas6,"ACDF",
+"B: la clave privada corresponde a PKCS #8. E: RSA corresponde a PKCS #1.",
+{h:["Fila","Necesidad","Estándar asignado"],r:[["1","Solicitud de certificado (CSR)","PKCS #10"],["2","Representación de una clave privada","PKCS #12"],["3","Interfaz de un token","PKCS #11"],["4","Contenedor de claves y certificados asociados","PKCS #12"],["5","Criptografía RSA","PKCS #7"],["6","Sintaxis de mensajes criptográficos","PKCS #7"]]});
+M(28,"Observe el diagnóstico de problemas de seguridad en una PKI. Seleccione las filas con el problema bien identificado.",filas6,"ACDE",
+"B: omitir la validación es un error de validación. F: es un problema de protección de la clave y control de acceso, no de validación.",
+{h:["Fila","Situación","Problema asignado"],r:[["1","Se roba la clave privada de un titular","Compromiso de clave"],["2","Una aplicación omite validar la firma del certificado","Emisión indebida"],["3","Se emite un certificado sin verificar la identidad","Emisión indebida"],["4","Se usa un algoritmo de firma obsoleto","Debilidad criptográfica"],["5","Se arma una cadena sin comprobar las restricciones de las intermedias","Configuración incorrecta de cadenas"],["6","Se deja el token conectado y con el PIN anotado junto al equipo","Error de validación"]]});
+M(29,"Observe una ejecución de BB84 con seis fotones. Seleccione las afirmaciones correctas.",
+["Las posiciones 1, 3, 5 y 6 se conservan.","Las posiciones 2 y 4 se descartan.","Alice y Bob publican los bits de las posiciones conservadas para formar la clave.","Antes de la comprobación de errores, la clave resultante es 1, 0, 1, 0.","Durante el intercambio público se comunican las bases de las seis posiciones.","En la posición 4, Bob obtiene siempre el bit enviado por Alice aunque use otra base."],"ABDE",
+"C: se publican las bases, nunca los bits. F: con una base distinta el resultado de Bob es aleatorio.",
+{h:["Posición","Bit de Alice","Base de Alice","Base de Bob"],r:[["1","1","+","+"],["2","0","x","+"],["3","0","x","x"],["4","1","+","x"],["5","1","x","x"],["6","0","+","+"]]});
+M(30,"Observe la tabla comparativa de BB84 y E91. Seleccione las afirmaciones correctas.",
+["La fila 1 es correcta.","La fila 2 es correcta.","La fila 3 es correcta.","La fila 4 es correcta.","La tabla debería indicar que BB84 también requiere pares entrelazados.","En la fila 2, la tabla debería indicar que BB84 requiere la fuente y E91 no."],"ABC",
+"D: E91 funciona de forma similar a BB84, así que también necesita un canal público. E: BB84 no requiere pares entrelazados. F: está invertida.",
+{h:["Fila","Característica","BB84","E91"],r:[["1","Año de publicación","1984","1991"],["2","Fuente de pares entrelazados","No la requiere","La requiere"],["3","Origen de los bits de la clave","Alice los elige y los polariza","No se conocen de antemano"],["4","Canales utilizados","Cuántico y público","Solo cuántico"]]});
+
+/* --- Parte 2: verdadero o falso --- */
+VF(1,"La PKI sirve para establecer a quién pertenece una clave pública.",true,"Es el propósito central de la PKI.");
+VF(2,"El certificado digital contiene la clave privada del titular.",false,"El certificado solo contiene la clave pública.");
+VF(3,"La AR es la autoridad que emite y firma los certificados.",false,"Eso lo hace la AC. La AR verifica la identidad.");
+VF(4,"Un certificado caduca al llegar al fin de su vigencia y también puede revocarse antes.",true,"Caducar es llegar al fin del periodo; revocar es anular antes.");
+VF(5,"Si una serie no aparece en una CRL, el certificado queda completamente validado.",false,"La ausencia en una CRL no demuestra por sí sola la validez completa.");
+VF(6,"OCSP permite consultar el estado de un certificado concreto.",true,"OCSP responde por un certificado específico, sin descargar la lista.");
+VF(7,"Un estado unknown en OCSP significa que el certificado está revocado.",false,"Unknown significa que el estado no pudo determinarse.");
+VF(8,"En una cadena de confianza, un certificado con CA=FALSE puede emitir certificados válidos.",false,"CA=FALSE indica que no puede actuar como autoridad certificadora.");
+VF(9,"La firma digital se genera con la clave privada y se verifica con la clave pública.",true,"Firmar usa la privada y verificar usa la pública.");
+VF(10,"La firma digital proporciona por sí sola confidencialidad al documento.",false,"La firma verifica integridad, no oculta el contenido.");
+VF(11,"Un token criptográfico puede firmar sin que la clave privada salga del dispositivo.",true,"La aplicación solicita la firma sin extraer la clave.");
+VF(12,"Un qubit puede estar en superposición de 0 y 1 hasta que se mide.",true,"Es la superposición: combinación de estados antes de medir.");
+VF(13,"El principio de no clonación permite copiar un estado cuántico desconocido sin alterarlo.",false,"La no clonación impide copiar un estado desconocido de forma exacta.");
+VF(14,"En BB84, Alice y Bob publican por el canal público los bits que midieron.",false,"Se publican las bases, no los bits medidos.");
+VF(15,"En E91 se utilizan pares de fotones entrelazados.",true,"E91 se basa en pares de fotones entrelazados.");
+
+/* --- Parte 3: autocompletar (cada espacio en blanco = un arreglo de variantes aceptadas) --- */
+AU(1,"La PKI permite establecer a quién pertenece una ________ pública.",null,[["clave","llave"]],["clave"]);
+AU(2,"La autoridad que emite y firma los certificados es la ________.",null,[["ac","autoridad de certificacion","autoridad certificadora","ca","autoridad de certificacion (ac)"]],["AC (Autoridad de Certificación)"]);
+AU(3,"La ________ verifica la identidad de los solicitantes antes de emitir el certificado.",null,[["ar","autoridad de registro","autoridad de registro (ar)","ra"]],["AR (Autoridad de Registro)"]);
+AU(4,"La ________ emite evidencia verificable de que unos datos existían en un momento.",null,[["tsa","autoridad de sellado de tiempo","autoridad de sellado","autoridad de estampado de tiempo","autoridad de sellado de tiempo (tsa)","sellado de tiempo"]],["TSA (Autoridad de sellado de tiempo)"]);
+AU(5,"El estándar que define la estructura de los certificados digitales es ________.",null,[["x.509","x509","x 509","x-509"]],["X.509"]);
+AU(6,"La extensión ________ indica si un certificado puede actuar como autoridad certificadora.",null,[["basic constraints","basicconstraints","restricciones basicas"]],["Basic Constraints"]);
+AU(7,"La extensión ________ permite incluir nombres DNS adicionales.",null,[["subject alternative name","san","subject alternative name (san)","subject alt name","nombre alternativo del sujeto"]],["Subject Alternative Name (SAN)"]);
+AU(8,"Una ________ es una lista firmada digitalmente de certificados revocados.",null,[["crl","lista de revocacion de certificados","lista de certificados revocados","lista de revocacion","certificate revocation list"]],["CRL"]);
+AU(9,"Una solicitud de certificado (CSR) corresponde al estándar PKCS #________.",null,[["10","#10","pkcs 10","pkcs #10","pkcs10"]],["10"]);
+AU(10,"La firma se genera con la clave ________ y se verifica con la clave ________.",null,[["privada"],["publica"]],["privada","pública"]);
+AU(11,"En el RSA didáctico, el exponente privado d cumple e × d ≡ 1 (mod ________).",null,[["φ(n)","phi(n)","phi de n","phi n","fi(n)","ϕ(n)","funcion phi de euler","totiente de n","funcion totiente","euler"]],["φ(n)"]);
+AU(12,"Un ________ criptográfico protege la clave privada dentro de un dispositivo.",null,[["token","token criptografico","dispositivo token"]],["token"]);
+AU(13,"El principio de no ________ impide copiar exactamente un estado cuántico desconocido.",null,[["clonacion","clonado","clonar"]],["clonación"]);
+AU(14,"En BB84 se usan dos canales: uno ________ y uno público.",null,[["cuantico","cuantica"]],["cuántico"]);
+AU(15,"El protocolo ________, propuesto por Ekert en 1991, se basa en pares de fotones entrelazados.",null,[["e91","protocolo e91","ekert 91","ekert91"]],["E91"]);
+
+/* ===== ESTADO ===== */
+const $ = id => document.getElementById(id);
+let idx = 0;
+let aciertos = [];          // por pregunta: true / false
+let bloqueada = false;
+let marcadas = new Set();   // mc: letras; vf: "V"/"F"
+
+function normalizar(s){
+  return String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/\s+/g,"").trim();
+}
+
+/* ===== RENDER ===== */
+function renderTabla(t){
+  if(!t) return "";
+  let h = '<div class="tabla-wrap"><table><thead><tr>' + t.h.map(x=>"<th>"+x+"</th>").join("") + "</tr></thead><tbody>";
+  h += t.r.map(f=>"<tr>"+f.map(c=>"<td>"+c+"</td>").join("")+"</tr>").join("");
+  return h + "</tbody></table></div>";
+}
+
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function mostrar(){
+  const q = Q[idx];
+  bloqueada = false; marcadas = new Set();
+  $("resultado").innerHTML = ""; $("aviso").classList.add("oculto");
+  $("btnComprobar").disabled = false; $("btnRevelar").disabled = false; $("btnSiguiente").disabled = true;
+  $("btnSiguiente").textContent = idx === Q.length-1 ? "Ver resultados" : "Siguiente pregunta";
+  $("progreso").textContent = "Pregunta " + (idx+1) + " de " + Q.length;
+  $("barraRelleno").style.width = (idx/Q.length*100) + "%";
+  document.querySelector(".barra").setAttribute("aria-valuenow", Math.round(idx/Q.length*100));
+  actualizarPuntaje();
+  $("parteNombre").textContent = PARTES[q.tipo] + " · pregunta " + q.n + (q.tipo==="vf"||q.tipo==="auto" ? " de 15" : (q.tipo==="mc" ? " de 20" : " de 30"));
+  $("tablaCont").innerHTML = renderTabla(q.tabla);
+  const cuerpo = $("cuerpo");
+
+  if(q.tipo==="mc" || q.tipo==="tabla"){
+    $("enunciado").textContent = q.texto;
+    cuerpo.innerHTML = '<p class="nota">Puedes marcar varias opciones.</p><div class="opciones" role="group" aria-label="Opciones">' +
+      q.ops.map((t,i)=>'<button type="button" class="opcion" data-l="'+L[i]+'" aria-pressed="false"><span class="letra">'+L[i]+'</span><span class="cuerpo">'+esc(t)+'</span></button>').join("") + "</div>";
+    cuerpo.querySelectorAll(".opcion").forEach(b=>b.onclick=()=>{
+      if(bloqueada) return;
+      const l=b.dataset.l;
+      if(marcadas.has(l)){marcadas.delete(l);b.classList.remove("marcada");b.setAttribute("aria-pressed","false");}
+      else{marcadas.add(l);b.classList.add("marcada");b.setAttribute("aria-pressed","true");}
+      $("aviso").classList.add("oculto");
+    });
+  } else if(q.tipo==="vf"){
+    $("enunciado").textContent = q.texto;
+    cuerpo.innerHTML = '<div class="vf" role="group" aria-label="Respuesta"><button type="button" class="opcion" data-v="V" aria-pressed="false"><span class="cuerpo">Verdadero</span></button><button type="button" class="opcion" data-v="F" aria-pressed="false"><span class="cuerpo">Falso</span></button></div>';
+    cuerpo.querySelectorAll(".opcion").forEach(b=>b.onclick=()=>{
+      if(bloqueada) return;
+      marcadas = new Set([b.dataset.v]);
+      cuerpo.querySelectorAll(".opcion").forEach(x=>{const on=x===b;x.classList.toggle("marcada",on);x.setAttribute("aria-pressed",on?"true":"false");});
+      $("aviso").classList.add("oculto");
+    });
+  } else {
+    $("enunciado").textContent = "Completa la oración con la palabra o el dato que falta.";
+    const partes = q.texto.split("________");
+    let h = '<p class="frase">';
+    partes.forEach((p,i)=>{
+      h += esc(p);
+      if(i < partes.length-1) h += '<input type="text" data-i="'+i+'" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Espacio '+(i+1)+'"><span class="marca" data-m="'+i+'"></span>';
+    });
+    cuerpo.innerHTML = h + "</p>";
+    cuerpo.querySelectorAll("input").forEach(inp=>inp.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!bloqueada) comprobar(); }));
+    const first = cuerpo.querySelector("input"); if(first && window.matchMedia("(hover:hover)").matches) first.focus();
+  }
+}
+
+function actualizarPuntaje(){
+  const n = aciertos.filter(Boolean).length;
+  $("puntaje").textContent = "Puntaje: " + n + " / " + Q.length;
+}
+
+function bloquear(){
+  bloqueada = true;
+  $("btnComprobar").disabled = true; $("btnRevelar").disabled = true; $("btnSiguiente").disabled = false;
+  $("cuerpo").querySelectorAll("button.opcion").forEach(b=>b.disabled=true);
+  $("cuerpo").querySelectorAll("input").forEach(i=>i.disabled=true);
+  actualizarPuntaje();
+  $("btnSiguiente").focus();
+}
+
+function pintarMC(q){
+  $("cuerpo").querySelectorAll(".opcion").forEach(b=>{
+    const l=b.dataset.l, correcta=q.ok.includes(l), marc=marcadas.has(l);
+    let etq="";
+    if(correcta){ b.classList.add("ok"); etq = marc ? "Correcta (la marcaste)" : "Correcta (no la marcaste)"; }
+    else if(marc){ b.classList.add("mal"); etq = "Incorrecta (la marcaste)"; }
+    b.classList.remove("marcada");
+    if(etq) b.querySelector(".cuerpo").insertAdjacentHTML("beforeend",'<span class="etiqueta">'+etq+"</span>");
+  });
+}
+function pintarVF(q){
+  const correcta = q.resp ? "V":"F";
+  $("cuerpo").querySelectorAll(".opcion").forEach(b=>{
+    const v=b.dataset.v, marc=marcadas.has(v);
+    b.classList.remove("marcada");
+    if(v===correcta){ b.classList.add("ok"); b.querySelector(".cuerpo").insertAdjacentHTML("beforeend",'<span class="etiqueta">Correcta'+(marc?" (la marcaste)":"")+"</span>"); }
+    else if(marc){ b.classList.add("mal"); b.querySelector(".cuerpo").insertAdjacentHTML("beforeend",'<span class="etiqueta">Incorrecta (la marcaste)</span>'); }
+  });
+}
+function textoCorrecta(q){
+  if(q.tipo==="vf") return "Respuesta correcta: " + (q.resp?"Verdadero":"Falso") + ".";
+  if(q.tipo==="auto") return "Respuesta correcta: " + q.mostrar.join("; ") + ".";
+  return "Respuesta correcta: " + q.ok.split("").join(", ") + ".";
+}
+function justif(q){
+  if(q.tipo==="mc"||q.tipo==="tabla") return "Por qué fallan las otras: " + q.why;
+  if(q.tipo==="vf") return "Justificación: " + q.why;
+  return "";
+}
+
+function comprobar(){
+  if(bloqueada) return;
+  const q = Q[idx]; let acierto = false;
+  if(q.tipo==="mc"||q.tipo==="tabla"){
+    if(!marcadas.size){ return aviso("Marca al menos una opción antes de comprobar."); }
+    acierto = marcadas.size===q.ok.length && [...marcadas].every(l=>q.ok.includes(l));
+    pintarMC(q);
+  } else if(q.tipo==="vf"){
+    if(!marcadas.size){ return aviso("Elige Verdadero o Falso antes de comprobar."); }
+    acierto = marcadas.has(q.resp?"V":"F");
+    pintarVF(q);
+  } else {
+    const inputs=[...$("cuerpo").querySelectorAll("input")];
+    if(inputs.some(i=>!i.value.trim())){ return aviso(inputs.length>1?"Completa todos los espacios antes de comprobar.":"Escribe una respuesta antes de comprobar."); }
+    acierto = true;
+    inputs.forEach((inp,i)=>{
+      const ok = q.aceptadas[i].map(normalizar).includes(normalizar(inp.value));
+      inp.classList.add(ok?"ok":"mal");
+      $("cuerpo").querySelector('[data-m="'+i+'"]').textContent = ok?"Correcto":"Incorrecto";
+      $("cuerpo").querySelector('[data-m="'+i+'"]').className = "marca "+(ok?"ok":"mal");
+      if(!ok) acierto=false;
+    });
+  }
+  aciertos[idx] = acierto;
+  const r = $("resultado");
+  if(acierto){
+    r.innerHTML = '<div class="resultado ok"><strong>Correcto. Respuesta acertada.</strong>'+(q.tipo==="vf"?"<p>"+esc(justif(q))+"</p>":"")+"</div>";
+  } else {
+    r.innerHTML = '<div class="resultado mal"><strong>Incorrecto. Respuesta no acertada.</strong><p>'+esc(textoCorrecta(q))+"</p>"+(justif(q)?"<p>"+esc(justif(q))+"</p>":"")+"</div>";
+  }
+  bloquear();
+}
+
+function revelar(){
+  if(bloqueada) return;
+  const q = Q[idx];
+  if(q.tipo==="mc"||q.tipo==="tabla") pintarMC(q);
+  else if(q.tipo==="vf") pintarVF(q);
+  else {
+    $("cuerpo").querySelectorAll("input").forEach((inp,i)=>{ inp.value = q.mostrar[i]; inp.classList.add("ok"); });
+  }
+  aciertos[idx] = false;
+  $("resultado").innerHTML = '<div class="resultado rev"><strong>Respuesta revelada. Cuenta como no acertada.</strong><p>'+esc(textoCorrecta(q))+"</p>"+(justif(q)?"<p>"+esc(justif(q))+"</p>":"")+"</div>";
+  bloquear();
+}
+
+function aviso(t){ const a=$("aviso"); a.textContent=t; a.classList.remove("oculto"); }
+
+function siguiente(){
+  if(!bloqueada) return;
+  if(idx < Q.length-1){ idx++; mostrar(); window.scrollTo({top:0,behavior:"smooth"}); }
+  else final();
+}
+
+function final(){
+  $("vistaPregunta").classList.add("oculto"); $("vistaFinal").classList.remove("oculto");
+  const total = aciertos.filter(Boolean).length;
+  $("finTotal").textContent = total + " / " + Q.length;
+  $("finPorc").textContent = "Porcentaje de acierto: " + Math.round(total/Q.length*100) + " %";
+  const grupos = [["mc","Selección múltiple (parte 1)"],["tabla","Selección múltiple con tablas"],["vf","Verdadero o falso"],["auto","Autocompletar"]];
+  $("finPartes").innerHTML = grupos.map(([t,nombre])=>{
+    let tot=0, ok=0; Q.forEach((q,i)=>{ if(q.tipo===t){ tot++; if(aciertos[i]) ok++; } });
+    return "<li><span>"+nombre+"</span><b>"+ok+" / "+tot+" ("+Math.round(ok/tot*100)+" %)</b></li>";
+  }).join("");
+  window.scrollTo({top:0});
+}
+
+function reiniciar(){
+  idx = 0; aciertos = [];
+  $("vistaFinal").classList.add("oculto"); $("vistaPregunta").classList.remove("oculto");
+  mostrar(); window.scrollTo({top:0});
+}
+
+/* ===== EVENTOS ===== */
+$("btnComprobar").onclick = comprobar;
+$("btnRevelar").onclick = revelar;
+$("btnSiguiente").onclick = siguiente;
+function pedirReinicio(){ $("modal").classList.add("abierto"); $("modalNo").focus(); }
+$("btnReiniciar").onclick = pedirReinicio;
+$("btnReiniciarFinal").onclick = pedirReinicio;
+$("modalNo").onclick = ()=>$("modal").classList.remove("abierto");
+$("modalSi").onclick = ()=>{ $("modal").classList.remove("abierto"); reiniciar(); };
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("modal").classList.remove("abierto"); });
+
+mostrar();
+</script>
+</body>
+</html>
