@@ -307,7 +307,7 @@ function mostrar(){
   $("barraRelleno").style.width = (idx/Q.length*100) + "%";
   document.querySelector(".barra").setAttribute("aria-valuenow", Math.round(idx/Q.length*100));
   actualizarPuntaje();
-  $("parteNombre").textContent = PARTES[q.tipo] + " · pregunta " + q.n + (q.tipo==="vf"||q.tipo==="auto" ? " de 15" : (q.tipo==="mc" ? " de 20" : " de 30"));
+  $("parteNombre").textContent = PARTES[q.tipo];
   $("tablaCont").innerHTML = renderTabla(q.tabla);
   const cuerpo = $("cuerpo");
 
@@ -456,8 +456,12 @@ function final(){
   window.scrollTo({top:0});
 }
 
+function mezclar(){
+  for(let i=Q.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [Q[i],Q[j]]=[Q[j],Q[i]]; }
+}
+
 function reiniciar(){
-  idx = 0; aciertos = [];
+  idx = 0; aciertos = []; mezclar();
   $("vistaFinal").classList.add("oculto"); $("vistaPregunta").classList.remove("oculto");
   mostrar(); window.scrollTo({top:0});
 }
@@ -473,6 +477,7 @@ $("modalNo").onclick = ()=>$("modal").classList.remove("abierto");
 $("modalSi").onclick = ()=>{ $("modal").classList.remove("abierto"); reiniciar(); };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("modal").classList.remove("abierto"); });
 
+mezclar();
 mostrar();
 </script>
 </body>
